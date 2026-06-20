@@ -62,7 +62,6 @@
 	AVAudioPlayer *Audio1; //for playback of the narration audio file
 	AVAudioPlayer *Audio2; //for playback of the page tap audio file
 	AVAudioPlayer *Audio3; //for playback of the background music audio file
-	NSError *error; //error reporting for audio session
 	
 	NSString* audioFilename;
     

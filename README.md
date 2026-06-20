@@ -1,0 +1,78 @@
+# Space Zoo
+
+An interactive iOS storybook app — swipe through illustrated pages with narration, sound effects, and animated layers.
+
+Originally built in 2012–2013 on the CodeStore storybook template, Space Zoo is a landscape-only iPhone experience with 57 story pages.
+
+## Requirements
+
+- macOS with **Xcode 15+** (tested on Xcode 26)
+- iOS **15.0+** device or simulator
+- Apple Developer account for device deployment (automatic signing is configured)
+
+## Getting started
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/dmoniker/space-zoo.git
+   cd space-zoo
+   ```
+
+2. Open the project in Xcode:
+
+   ```bash
+   open StoryAppiPhone.xcodeproj
+   ```
+
+3. Select the **StoryAppiPhone** scheme and an iPhone simulator or connected device.
+
+4. Build and run (`⌘R`).
+
+### Command-line build
+
+```bash
+xcodebuild -project StoryAppiPhone.xcodeproj \
+  -scheme StoryAppiPhone \
+  -destination 'generic/platform=iOS' \
+  build
+```
+
+## Project structure
+
+| Path | Description |
+|------|-------------|
+| `StoryApp/` | Application source, story assets, and UI |
+| `StoryApp/Pages/` | Page images, animation layers, and audio |
+| `StoryApp/App Images/` | UI chrome (buttons, menu, textures) |
+| `StoryApp/Assets.xcassets/` | App icon asset catalog |
+| `StoryAppiPhone.xcodeproj/` | Xcode project |
+
+## App details
+
+- **Bundle ID:** `com.funkylittlebirds.spacezooiPhone`
+- **Version:** 2.0
+- **Orientation:** Landscape only
+- **Audio:** Narration, page tap sounds, and optional chime via AVFoundation
+
+User preferences (sound, narration, chime, last page) are persisted with `NSUserDefaults`.
+
+## Modernization notes
+
+This project has been updated for current Xcode and iOS toolchains:
+
+- iOS 15 minimum deployment target with automatic code signing
+- ARC (Automatic Reference Counting) enabled
+- Asset catalog for the app icon
+- Privacy manifest for App Store compliance (`PrivacyInfo.xcprivacy`)
+- Shared Xcode scheme for reproducible builds
+
+### Before App Store submission
+
+- Add a **1024×1024** app icon to `AppIcon.appiconset` (required for store listing)
+- Review bundle identifier and signing team in Xcode target settings
+- Test on physical devices across supported iPhone sizes
+
+## License
+
+Copyright © Funky Little Birds. All rights reserved.

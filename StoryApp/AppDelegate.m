@@ -14,17 +14,10 @@
 
 NSUserDefaults *defaults;
 
-- (void)dealloc
-{
-    [_window release];
-    [_storybookViewController release];
-    [super dealloc];
-}
-
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
-    self.window = [[[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]] autorelease];
-    self.storybookViewController = [[[StoryBookViewController alloc] initWithNibName:@"StoryBookViewController-iPad" bundle:nil] autorelease];
+    self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+    self.storybookViewController = [[StoryBookViewController alloc] initWithNibName:@"StoryBookViewController-iPad" bundle:nil];
     self.window.rootViewController = self.storybookViewController;
     [self.window makeKeyAndVisible];
     return YES;

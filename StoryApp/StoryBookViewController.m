@@ -80,11 +80,12 @@ int bookedPage;
 
 - (void)configureAudioSession {
     AVAudioSession *audioSession = [AVAudioSession sharedInstance];
+    NSError *audioError = nil;
     [audioSession setCategory:AVAudioSessionCategoryPlayback
                          mode:AVAudioSessionModeDefault
                       options:AVAudioSessionCategoryOptionMixWithOthers
-                        error:&error];
-    [audioSession setActive:YES error:&error];
+                        error:&audioError];
+    [audioSession setActive:YES error:&audioError];
 }
 
 - (void)applySavedSettings {
@@ -404,9 +405,9 @@ int bookedPage;
     uint8_t *soundBuffer[256];
 	NSData *audioData;
     NSString *audioPath;
+    NSError *audioError = nil;
     //clear currently loaded audio files
     if (playSound==NO || pageNum==1 || pageNum==2 || pageNum==6 || pageNum==7 || pageNum==8 || pageNum==11 || pageNum==14 || pageNum==24 || pageNum==28 || pageNum==36 || pageNum==47 || pageNum==52 || pageNum==54 || pageNum==57 ){
-        [Audio1 release];
         Audio1 = nil;
         
         //Load background music MP3 (confusingly called narrate!)
@@ -440,7 +441,7 @@ int bookedPage;
             audioData = [NSData dataWithContentsOfFile:audioPath options:NSDataReadingMappedIfSafe error:nil];
             if (audioData) {
                 [audioData getBytes:soundBuffer length:256];
-                Audio1 = [[AVAudioPlayer alloc] initWithData:audioData error:&error];
+                Audio1 = [[AVAudioPlayer alloc] initWithData:audioData error:&audioError];
                 if(pageNum < 57) Audio1.numberOfLoops = -1;
                 else Audio1.numberOfLoops = 0;
                 
@@ -450,7 +451,6 @@ int bookedPage;
             }
         }
     }
-	[Audio2 release];
     Audio2 = nil;
     
     //Load narration MP3 (confusingly called tap!)
@@ -460,7 +460,7 @@ int bookedPage;
         audioData = [NSData dataWithContentsOfFile:audioPath options:NSDataReadingMappedIfSafe error:nil];
         if (audioData) {
             [audioData getBytes:soundBuffer length:256];
-            Audio2 = [[AVAudioPlayer alloc] initWithData:audioData error:&error];
+            Audio2 = [[AVAudioPlayer alloc] initWithData:audioData error:&audioError];
             Audio2.numberOfLoops = 0;
             Audio2.volume = 1.0;
         }
@@ -478,7 +478,7 @@ int bookedPage;
     uint8_t *soundBuffer[256];
 	NSData *audioData;
     NSString *audioPath;
-    [Audio3 release];
+    NSError *audioError = nil;
     // NSLog(@"audio3 released - pageNum %d",pageNum);
     
     //Load narration MP3 (confusingly called tap!)
@@ -488,7 +488,7 @@ int bookedPage;
         audioData = [NSData dataWithContentsOfFile:audioPath options:NSDataReadingMappedIfSafe error:nil];
         if (audioData) {
             [audioData getBytes:soundBuffer length:256];
-            Audio3 = [[AVAudioPlayer alloc] initWithData:audioData error:&error];
+            Audio3 = [[AVAudioPlayer alloc] initWithData:audioData error:&audioError];
             Audio3.numberOfLoops = 0;
             Audio3.volume = 0.3;
             [Audio3 prepareToPlay];
@@ -861,16 +861,6 @@ int bookedPage;
 - (void)didReceiveMemoryWarning {
 	// Releases the view if it doesn't have a superview.
     [super didReceiveMemoryWarning];
-}
-
-- (void)viewDidUnload {
-	// Release any retained subviews of the main view.
-	// e.g. self.myOutlet = nil;
-}
-
-
-- (void)dealloc {
-    [super dealloc];
 }
 
 - (void) touchesBegan:(NSSet *)touches withEvent:(UIEvent *)event

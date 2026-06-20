@@ -635,6 +635,8 @@
 		98C215E81797C91A00CA49FF /* menu.png in Resources */ = {isa = PBXBuildFile; fileRef = 98C215E71797C91A00CA49FF /* menu.png */; };
 		98C215EA1797C9E400CA49FF /* shortbutton.png in Resources */ = {isa = PBXBuildFile; fileRef = 98C215E91797C9E400CA49FF /* shortbutton.png */; };
 		98D60F5517F6923700A72917 /* Default-568h@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 98D60F5417F6923700A72917 /* Default-568h@2x.png */; };
+		A1E2F3A41B2C3D4E5F607182 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1E2F3A31B2C3D4E5F607182 /* Assets.xcassets */; };
+		A1E2F3A61B2C3D4E5F607184 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1E2F3A51B2C3D4E5F607183 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -1271,6 +1273,8 @@
 		98C215E71797C91A00CA49FF /* menu.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = menu.png; sourceTree = "<group>"; };
 		98C215E91797C9E400CA49FF /* shortbutton.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = shortbutton.png; sourceTree = "<group>"; };
 		98D60F5417F6923700A72917 /* Default-568h@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Default-568h@2x.png"; sourceTree = "<group>"; };
+		A1E2F3A31B2C3D4E5F607182 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A1E2F3A51B2C3D4E5F607183 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1329,6 +1333,7 @@
 		83713B711603660F00959412 /* StoryApp */ = {
 			isa = PBXGroup;
 			children = (
+				A1E2F3A31B2C3D4E5F607182 /* Assets.xcassets */,
 				83713B7A1603660F00959412 /* AppDelegate.h */,
 				83713B7B1603660F00959412 /* AppDelegate.m */,
 				83713B831603660F00959412 /* StoryBookViewController.h */,
@@ -1347,6 +1352,7 @@
 				83713BA716036C3300959412 /* App Images */,
 				83713BBF16036C3300959412 /* Pages */,
 				83713B731603660F00959412 /* StoryAppiPhone-Info.plist */,
+				A1E2F3A51B2C3D4E5F607183 /* PrivacyInfo.xcprivacy */,
 				83713B771603660F00959412 /* main.m */,
 				83713B791603660F00959412 /* StoryAppiPhone-Prefix.pch */,
 			);
@@ -2003,8 +2009,8 @@
 		83713B5E1603660F00959412 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
-				LastUpgradeCheck = 0460;
-				ORGANIZATIONNAME = CodeStore.co.uk;
+				LastUpgradeCheck = 2600;
+				ORGANIZATIONNAME = "Funky Little Birds";
 				TargetAttributes = {
 					83713B661603660F00959412 = {
 						DevelopmentTeam = F34XBU4X46;
@@ -2035,6 +2041,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1E2F3A41B2C3D4E5F607182 /* Assets.xcassets in Resources */,
+				A1E2F3A61B2C3D4E5F607184 /* PrivacyInfo.xcprivacy in Resources */,
 				986EA238180CF81200960A3B /* page47@2x.jpg in Resources */,
 				986EA241180CF81200960A3B /* page48_tap.mp3 in Resources */,
 				986EA15D180CF81200960A3B /* page27@2x.jpg in Resources */,
@@ -2677,9 +2685,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
 				CLANG_CXX_LIBRARY = "libc++";
-				CLANG_ENABLE_OBJC_ARC = NO;
+				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_WARN_EMPTY_BODY = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_IDENTITY = "-";
@@ -2707,9 +2715,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
 				CLANG_CXX_LIBRARY = "libc++";
-				CLANG_ENABLE_OBJC_ARC = NO;
+				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_WARN_EMPTY_BODY = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_IDENTITY = "-";
@@ -2730,8 +2738,10 @@
 		83713B951603660F00959412 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = F34XBU4X46;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = "StoryApp/StoryAppiPhone-Prefix.pch";
@@ -2739,7 +2749,7 @@
 				INFOPLIST_FILE = "StoryApp/StoryAppiPhone-Info.plist";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 2;
+				MARKETING_VERSION = 2.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.funkylittlebirds.spacezooiPhone;
 				PRODUCT_NAME = StoryAppiPhone;
@@ -2754,8 +2764,10 @@
 		83713B961603660F00959412 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = F34XBU4X46;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = "StoryApp/StoryAppiPhone-Prefix.pch";
@@ -2763,7 +2775,7 @@
 				INFOPLIST_FILE = "StoryApp/StoryAppiPhone-Info.plist";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 2;
+				MARKETING_VERSION = 2.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.funkylittlebirds.spacezooiPhone;
 				PRODUCT_NAME = StoryAppiPhone;
