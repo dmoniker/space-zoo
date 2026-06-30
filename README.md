@@ -7,7 +7,7 @@ Originally built in 2012–2013 on the CodeStore storybook template, Space Zoo i
 ## Requirements
 
 - macOS with **Xcode 15+** (tested on Xcode 26)
-- iOS **15.0+** device or simulator
+- iOS **26.0+** device or simulator
 - Apple Developer account for device deployment (automatic signing is configured)
 
 ## Getting started
@@ -50,8 +50,8 @@ xcodebuild -project StoryAppiPhone.xcodeproj \
 
 ## App details
 
-- **Bundle ID:** `com.funkylittlebirds.spacezooiPhone`
-- **Version:** 2.0
+- **Bundle ID:** `com.funkylittlebirds.spacezoo`
+- **Version:** 2.0 (build 7)
 - **Orientation:** Landscape only
 - **Audio:** Narration, page tap sounds, and optional chime via AVFoundation
 
@@ -61,17 +61,17 @@ User preferences (sound, narration, chime, last page) are persisted with `NSUser
 
 This project has been updated for current Xcode and iOS toolchains:
 
-- iOS 15 minimum deployment target with automatic code signing
+- iOS 26 minimum deployment target with automatic code signing
 - ARC (Automatic Reference Counting) enabled
-- Asset catalog for the app icon
+- Single 1024×1024 universal app icon in the asset catalog
+- Export compliance declaration (`ITSAppUsesNonExemptEncryption`) in Info.plist
 - Privacy manifest for App Store compliance (`PrivacyInfo.xcprivacy`)
 - Shared Xcode scheme for reproducible builds
+- Aspect-fill stage layout for consistent page framing on modern iPhone sizes
 
-### Before App Store submission
+### App Store
 
-- Add a **1024×1024** app icon to `AppIcon.appiconset` (required for store listing)
-- Review bundle identifier and signing team in Xcode target settings
-- Test on physical devices across supported iPhone sizes
+Version 2.0 (build 7) was submitted to App Store review in June 2026.
 
 ## License
 

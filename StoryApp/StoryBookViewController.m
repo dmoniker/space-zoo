@@ -16,6 +16,11 @@
 
 static const CGFloat kDesignWidth = 568.0;
 static const CGFloat kDesignHeight = 320.0;
+static const CGFloat kTextLayerDesignHeight = 300.0;
+static const CGFloat kMenuDesignWidth = 240.0;
+static const CGFloat kMenuDesignHeight = 264.0;
+// Set to NO to restore the previous stretch-to-fill page layout.
+static const BOOL kUseAspectFillStageLayout = YES;
 
 @interface StoryBookViewController ()
 
@@ -24,8 +29,24 @@ static const CGFloat kDesignHeight = 320.0;
 - (void)applySavedSettings;
 - (void)startPageAudio;
 - (CGRect)landscapeBounds;
+- (CGRect)pageFrameWithXOffset:(CGFloat)xOffset includeXShift:(BOOL)includeXShift;
+- (CGRect)pageFrameWithXOffset:(CGFloat)xOffset designY:(CGFloat)designY designHeight:(CGFloat)designHeight includeXShift:(BOOL)includeXShift;
+- (CGFloat)textLayerDesignYForPage:(int)page;
+- (CGRect)textLayerFrameForPage:(int)page;
+- (CGRect)starfieldFrame;
+- (UIImage *)imageFromBundleResource:(NSString *)resource ofType:(NSString *)type;
+- (CGImageRef)starfieldCGImage CF_RETURNS_RETAINED;
+- (void)configureImageViewsForMemory;
+- (BOOL)loadAudioPlayer:(AVAudioPlayer * __strong *)player fromResource:(NSString *)resource;
 
 @end
+
+static CGImageRef StarfieldCGImage;
+static CGFloat stageOriginX = 0.0;
+static CGFloat stageOriginY = 0.0;
+static CGFloat stageWidth = 0.0;
+static CGFloat stageHeight = 0.0;
+static CGFloat stageUniformScale = 1.0;
 
 @implementation StoryBookViewController
 
@@ -57,12 +78,86 @@ int bookedPage;
     return bounds;
 }
 
+- (CGRect)pageFrameWithXOffset:(CGFloat)xOffset includeXShift:(BOOL)includeXShift {
+    return [self pageFrameWithXOffset:xOffset designY:0 designHeight:kDesignHeight includeXShift:includeXShift];
+}
+
+- (CGRect)pageFrameWithXOffset:(CGFloat)xOffset designY:(CGFloat)designY designHeight:(CGFloat)designHeight includeXShift:(BOOL)includeXShift {
+    CGFloat xShift = includeXShift ? xshift : 0.0;
+    if (!kUseAspectFillStageLayout) {
+        CGFloat frameHeight = designHeight;
+        if (designHeight == kDesignHeight) {
+            frameHeight = screenheight;
+        } else if (designHeight == (kDesignHeight - 20.0)) {
+            frameHeight = screenheight - 20;
+        }
+        return CGRectMake(xOffset + xShift, designY - crop, screenwidth, frameHeight);
+    }
+    return CGRectMake(stageOriginX + xOffset + xShift,
+                      stageOriginY + designY * stageUniformScale,
+                      stageWidth,
+                      designHeight * stageUniformScale);
+}
+
+- (CGFloat)textLayerDesignYForPage:(int)page {
+    if (page == 1 || page == 6 || page == 9 || page == 10 || page == 14 || page == 15 || page == 17 || page == 18 || page == 19 || page == 24 || page == 25 || page == 26 || page == 27 || page == 28 || page == 30 || page == 31 || page == 33 || page == 35 || page == 38 || page == 40 || page == 46 || page >= 55) {
+        return 0.0;
+    }
+    return 20.0;
+}
+
+- (CGRect)textLayerFrameForPage:(int)page {
+    CGFloat designY = [self textLayerDesignYForPage:page];
+    if (!kUseAspectFillStageLayout) {
+        return [self pageFrameWithXOffset:0 designY:designY designHeight:kTextLayerDesignHeight includeXShift:NO];
+    }
+
+    CGRect bounds = [self landscapeBounds];
+    CGFloat fitScale = MIN(bounds.size.width / kDesignWidth, bounds.size.height / kDesignHeight);
+    CGFloat fitWidth = kDesignWidth * fitScale;
+    CGFloat fitHeight = kDesignHeight * fitScale;
+    CGFloat fitOriginX = (bounds.size.width - fitWidth) / 2.0;
+    CGFloat fitOriginY = (bounds.size.height - fitHeight) / 2.0;
+
+    return CGRectMake(fitOriginX,
+                      fitOriginY + designY * fitScale,
+                      fitWidth,
+                      kTextLayerDesignHeight * fitScale);
+}
+
+- (CGRect)starfieldFrame {
+    if (!kUseAspectFillStageLayout) {
+        return CGRectMake(-740.0, -897.0, 1920.0, 1200.0);
+    }
+    return CGRectMake(stageOriginX + (-740.0) * stageUniformScale,
+                      stageOriginY + (-897.0) * stageUniformScale,
+                      1920.0 * stageUniformScale,
+                      1200.0 * stageUniformScale);
+}
+
 - (void)configureScreenLayout {
     CGRect bounds = [self landscapeBounds];
     screenBounds = bounds.size.width;
     screenwidth = (int)bounds.size.width;
     screenheight = (int)bounds.size.height;
     crop = 0;
+
+    if (kUseAspectFillStageLayout) {
+        CGFloat fitScaleX = bounds.size.width / kDesignWidth;
+        CGFloat fitScaleY = bounds.size.height / kDesignHeight;
+        stageUniformScale = MAX(fitScaleX, fitScaleY);
+        stageWidth = kDesignWidth * stageUniformScale;
+        stageHeight = kDesignHeight * stageUniformScale;
+        stageOriginX = (bounds.size.width - stageWidth) / 2.0;
+        stageOriginY = (bounds.size.height - stageHeight) / 2.0;
+        self.view.clipsToBounds = YES;
+    } else {
+        stageUniformScale = 1.0;
+        stageWidth = bounds.size.width;
+        stageHeight = bounds.size.height;
+        stageOriginX = 0.0;
+        stageOriginY = 0.0;
+    }
 
     CGFloat scaleX = bounds.size.width / kDesignWidth;
     CGFloat scaleY = bounds.size.height / kDesignHeight;
@@ -74,8 +169,82 @@ int bookedPage;
     }
 
     buttonMenu.frame = CGRectMake(489.0f * scaleX, 281.0f * scaleY, 82.0f * scaleX, 30.0f * scaleY);
-    scrollviewMenu.frame = CGRectMake(335.0f * scaleX, 25.0f * scaleY, 240.0f * scaleX, 264.0f * scaleY);
-    imageLayer.frame = CGRectMake(0 + xshift, 0 - crop, screenwidth, screenheight);
+    scrollviewMenu.frame = CGRectMake(335.0f * scaleX, 25.0f * scaleY, kMenuDesignWidth * scaleX, kMenuDesignHeight * scaleY);
+
+    CGFloat menuScaleX = scrollviewMenu.bounds.size.width / kMenuDesignWidth;
+    CGFloat menuScaleY = scrollviewMenu.bounds.size.height / kMenuDesignHeight;
+    labelPageNumber.frame = CGRectMake(25.0f * menuScaleX, 13.0f * menuScaleY, 188.0f * menuScaleX, 31.0f * menuScaleY);
+    sliderPage.frame = CGRectMake(18.0f * menuScaleX, 44.0f * menuScaleY, 204.0f * menuScaleX, 29.0f * menuScaleY);
+    sharePrintShowHide.frame = CGRectMake(20.0f * menuScaleX, 81.0f * menuScaleY, 200.0f * menuScaleX, 42.0f * menuScaleY);
+    buttonAppLink.frame = CGRectMake(20.0f * menuScaleX, 130.0f * menuScaleY, 200.0f * menuScaleX, 42.0f * menuScaleY);
+    buttonSoundOn.frame = CGRectMake(19.0f * menuScaleX, 180.0f * menuScaleY, 200.0f * menuScaleX, 42.0f * menuScaleY);
+    scrollviewMenu.contentSize = scrollviewMenu.bounds.size;
+
+    imageLayer.frame = [self pageFrameWithXOffset:0 includeXShift:YES];
+    if (layer) {
+        layer.frame = [self starfieldFrame];
+    }
+    if (textLayer) {
+        textLayer.frame = [self textLayerFrameForPage:pageNum];
+    }
+}
+
+- (void)configureImageViewsForMemory {
+    imageCurrent.backgroundColor = [UIColor clearColor];
+    imageNext.backgroundColor = [UIColor clearColor];
+    imageLayer.backgroundColor = [UIColor clearColor];
+    imageLayer4.backgroundColor = [UIColor clearColor];
+    layerRotateCurrent.backgroundColor = [UIColor clearColor];
+    layerRotateNext.backgroundColor = [UIColor clearColor];
+    layerAnimation2Current.backgroundColor = [UIColor clearColor];
+    layerAnimation2Next.backgroundColor = [UIColor clearColor];
+}
+
+- (UIImage *)imageFromBundleResource:(NSString *)resource ofType:(NSString *)type {
+    if (resource.length == 0) {
+        return nil;
+    }
+    NSString *path = [[NSBundle mainBundle] pathForResource:resource ofType:type];
+    if (!path) {
+        return nil;
+    }
+    return [UIImage imageWithContentsOfFile:path];
+}
+
+- (CGImageRef)starfieldCGImage {
+    if (StarfieldCGImage) {
+        return (CGImageRef)CFRetain(StarfieldCGImage);
+    }
+    UIImage *image = [self imageFromBundleResource:@"starfieldLarge" ofType:@"png"];
+    if (!image) {
+        return NULL;
+    }
+    StarfieldCGImage = CGImageRetain(image.CGImage);
+    return (CGImageRef)CFRetain(StarfieldCGImage);
+}
+
+- (BOOL)loadAudioPlayer:(AVAudioPlayer * __strong *)player fromResource:(NSString *)resource {
+    *player = nil;
+    if (resource.length == 0) {
+        return NO;
+    }
+    NSString *audioPath = [[NSBundle mainBundle] pathForResource:resource ofType:@"mp3"];
+    if (!audioPath) {
+        return NO;
+    }
+    // Files use a .mp3 extension but are AAC in an M4A container; initWithData
+    // sniffs the format while initWithContentsOfURL rejects the extension mismatch.
+    NSData *audioData = [NSData dataWithContentsOfFile:audioPath options:NSDataReadingMappedIfSafe error:nil];
+    if (!audioData) {
+        return NO;
+    }
+    NSError *audioError = nil;
+    AVAudioPlayer *loadedPlayer = [[AVAudioPlayer alloc] initWithData:audioData error:&audioError];
+    if (!loadedPlayer) {
+        return NO;
+    }
+    *player = loadedPlayer;
+    return YES;
 }
 
 - (void)configureAudioSession {
@@ -159,6 +328,7 @@ int bookedPage;
     transitiontype=2; //slide
     
     [self configureAudioSession];
+    [self configureImageViewsForMemory];
     
 	//load a page
 	[self loadPage];
@@ -305,21 +475,23 @@ int bookedPage;
     }
     //show still starfield
     else if ( pageNum==9 || pageNum==10 ||  pageNum==13 || (pageNum > 33 && pageNum < 55) ||  pageNum==20  ||  pageNum==25 || pageNum==27 ||  pageNum==28  ||  pageNum==29  ||  pageNum==31 || pageNum==32 ) {
-        pageFilename = [NSString stringWithFormat:@"starfieldLarge"];
-        pathFilename = [[NSBundle mainBundle] pathForResource:pageFilename ofType:@"png"];
+        CGImageRef starfieldImage = [self starfieldCGImage];
+        if (starfieldImage) {
+            imageLayer4.image = [UIImage imageWithCGImage:starfieldImage];
+            CGImageRelease(starfieldImage);
+        } else {
+            imageLayer4.image = nil;
+        }
+        imageLayer4.hidden = (imageLayer4.image == nil);
         
-        imageLayer4.image = [UIImage imageWithContentsOfFile:pathFilename];
-        
-        [imageLayer4 setFrame:CGRectMake(-740, -897, 1920, 1200)];
+        [imageLayer4 setFrame:[self starfieldFrame]];
     }
     
 	//Generate a filename and path to load the page image file
 	pageFilename = [NSString stringWithFormat:@"page%d",pageNum];
     if (iPhone4.length > 0) pageFilename = [NSString stringWithFormat:@"page%d_4_",pageNum];
-	pathFilename = [[NSBundle mainBundle] pathForResource:pageFilename ofType:@"jpg"];
-	
 	//load the file into an imageview, ready to display
-	imageNext.image = [UIImage imageWithContentsOfFile:pathFilename];
+	imageNext.image = [self imageFromBundleResource:pageFilename ofType:@"jpg"];
     sliderPage.value=pageNum;
     
     NSString *sliderString = [[NSString alloc] initWithFormat:@"Page %d of %d",pageNum,pageCount];
@@ -344,12 +516,10 @@ int bookedPage;
     }
 
     textLayer = [CALayer layer];
-        
-    [textLayer setFrame:CGRectMake(0,0-crop,screenwidth,screenheight-20)];
-    if (pageNum!=1 && pageNum!=6 && pageNum!=9 && pageNum!=10 && pageNum!=14 && pageNum!=15 && pageNum!=17 && pageNum!=18 && pageNum!=19 && pageNum!=24 && pageNum!=25 && pageNum!=26 && pageNum!=27 && pageNum!=28 && pageNum!=30 && pageNum!=31 && pageNum!=33 && pageNum!=35 && pageNum!=38 && pageNum!=40 && pageNum!=46 && pageNum<55) {
-        [textLayer setFrame:CGRectMake(0,20-crop,screenwidth,screenheight-20)];
-    }
-    textLayer.contents = (id) [UIImage imageWithContentsOfFile:pathFilename].CGImage;
+
+    [textLayer setFrame:[self textLayerFrameForPage:pageNum]];
+    UIImage *layerImage = [self imageFromBundleResource:pageFilename ofType:@"png"];
+    textLayer.contents = (id)layerImage.CGImage;
         
     [self.view.layer insertSublayer:textLayer atIndex:100];
         
@@ -362,13 +532,12 @@ int bookedPage;
 
 -(void)loadRotation{
     //starfield rotation
-    pageFilename = [NSString stringWithFormat:@"starfieldLarge"];
-    pathFilename = [[NSBundle mainBundle] pathForResource:pageFilename ofType:@"png"];
-    
     layer = [CALayer layer];
     
-	[layer setFrame:CGRectMake(-740, -897, 1920, 1200)];//4096,2992
-    layer.contents = (id) [UIImage imageWithContentsOfFile:pathFilename].CGImage;
+	[layer setFrame:[self starfieldFrame]];
+    CGImageRef starfieldImage = [self starfieldCGImage];
+    layer.contents = (__bridge id)starfieldImage;
+    CGImageRelease(starfieldImage);
     
 	[self.view.layer insertSublayer:layer atIndex:3];
     
@@ -402,10 +571,6 @@ int bookedPage;
 }
 
 - (void)loadAudio{
-    uint8_t *soundBuffer[256];
-	NSData *audioData;
-    NSString *audioPath;
-    NSError *audioError = nil;
     //clear currently loaded audio files
     if (playSound==NO || pageNum==1 || pageNum==2 || pageNum==6 || pageNum==7 || pageNum==8 || pageNum==11 || pageNum==14 || pageNum==24 || pageNum==28 || pageNum==36 || pageNum==47 || pageNum==52 || pageNum==54 || pageNum==57 ){
         Audio1 = nil;
@@ -436,34 +601,22 @@ int bookedPage;
             audioFilename = [NSString stringWithFormat:@"page%d_narrate", 57];
         }
         
-        audioPath = [[NSBundle mainBundle] pathForResource:audioFilename ofType:@"mp3"];
-        if (audioPath) {
-            audioData = [NSData dataWithContentsOfFile:audioPath options:NSDataReadingMappedIfSafe error:nil];
-            if (audioData) {
-                [audioData getBytes:soundBuffer length:256];
-                Audio1 = [[AVAudioPlayer alloc] initWithData:audioData error:&audioError];
-                if(pageNum < 57) Audio1.numberOfLoops = -1;
-                else Audio1.numberOfLoops = 0;
-                
-                if (pageNum == 57) Audio1.volume = 1.0;
-                else if (pageNum == 52 || pageNum == 53) Audio1.volume = 0.25;
-                else Audio1.volume = 0.4;
-            }
+        if ([self loadAudioPlayer:&Audio1 fromResource:audioFilename]) {
+            if(pageNum < 57) Audio1.numberOfLoops = -1;
+            else Audio1.numberOfLoops = 0;
+            
+            if (pageNum == 57) Audio1.volume = 1.0;
+            else if (pageNum == 52 || pageNum == 53) Audio1.volume = 0.25;
+            else Audio1.volume = 0.4;
         }
     }
     Audio2 = nil;
     
     //Load narration MP3 (confusingly called tap!)
     audioFilename = [NSString stringWithFormat:@"page%d_tap", pageNum];
-    audioPath = [[NSBundle mainBundle] pathForResource:audioFilename ofType:@"mp3"];
-    if (audioPath) {
-        audioData = [NSData dataWithContentsOfFile:audioPath options:NSDataReadingMappedIfSafe error:nil];
-        if (audioData) {
-            [audioData getBytes:soundBuffer length:256];
-            Audio2 = [[AVAudioPlayer alloc] initWithData:audioData error:&audioError];
-            Audio2.numberOfLoops = 0;
-            Audio2.volume = 1.0;
-        }
+    if ([self loadAudioPlayer:&Audio2 fromResource:audioFilename]) {
+        Audio2.numberOfLoops = 0;
+        Audio2.volume = 1.0;
     }
     
     if (Audio1) [Audio1 prepareToPlay];
@@ -475,28 +628,15 @@ int bookedPage;
 }
 
 - (void)audioPlayerDidFinishPlaying:(AVAudioPlayer *)player successfully:(BOOL)flag {
-    uint8_t *soundBuffer[256];
-	NSData *audioData;
-    NSString *audioPath;
-    NSError *audioError = nil;
-    // NSLog(@"audio3 released - pageNum %d",pageNum);
-    
     //Load narration MP3 (confusingly called tap!)
-    audioFilename = [NSString stringWithFormat:@"bambooChimeNew"];
-    audioPath = [[NSBundle mainBundle] pathForResource:audioFilename ofType:@"mp3"];
-    if (audioPath) {
-        audioData = [NSData dataWithContentsOfFile:audioPath options:NSDataReadingMappedIfSafe error:nil];
-        if (audioData) {
-            [audioData getBytes:soundBuffer length:256];
-            Audio3 = [[AVAudioPlayer alloc] initWithData:audioData error:&audioError];
-            Audio3.numberOfLoops = 0;
-            Audio3.volume = 0.3;
-            [Audio3 prepareToPlay];
-            if (pageNum==23 || pageNum==24) {
-                [Audio3 playAtTime: Audio3.deviceCurrentTime];
-            } else {
-                [Audio3 playAtTime: Audio3.deviceCurrentTime + 1];
-            }
+    if ([self loadAudioPlayer:&Audio3 fromResource:@"bambooChimeNew"]) {
+        Audio3.numberOfLoops = 0;
+        Audio3.volume = 0.3;
+        [Audio3 prepareToPlay];
+        if (pageNum==23 || pageNum==24) {
+            [Audio3 playAtTime: Audio3.deviceCurrentTime];
+        } else {
+            [Audio3 playAtTime: Audio3.deviceCurrentTime + 1];
         }
     }
 }
@@ -529,7 +669,7 @@ int bookedPage;
     else thisView = layerAnimation2Current;
     [UIView animateWithDuration:0.05 animations:^{
         //Move the image view up (elevator)
-        thisView.frame = CGRectMake(thisView.frame.origin.x, -600, screenwidth, screenheight);
+        thisView.frame = [self pageFrameWithXOffset:0 designY:-600 designHeight:kDesignHeight includeXShift:NO];
     }];
 }
 
@@ -541,7 +681,7 @@ int bookedPage;
                           delay:1.0
                         options:UIViewAnimationOptionCurveLinear
                      animations:^{
-        thisView.frame = CGRectMake(thisView.frame.origin.x, -1484, screenwidth, 1664);
+        thisView.frame = [self pageFrameWithXOffset:0 designY:-1484 designHeight:1664 includeXShift:NO];
     } completion:nil];
 }
 
@@ -615,12 +755,12 @@ int bookedPage;
     pathFilename = [[NSBundle mainBundle] pathForResource:pageFilename ofType:@"png"];
     layerAnimation2Next.image = [UIImage imageWithContentsOfFile:pathFilename];
 	
-    imageNext.frame=CGRectMake(0+xshift,0-crop,screenwidth,screenheight);
-    imageCurrent.frame=CGRectMake(0+xshift-screenwidth,0-crop,screenwidth,screenheight);
-    layerRotateNext.frame=CGRectMake(0,0-crop,screenwidth,screenheight);
-    layerRotateCurrent.frame=CGRectMake(-screenwidth,0-crop,screenwidth,screenheight);
-    layerAnimation2Next.frame=CGRectMake(0,0-crop,screenwidth,screenheight);
-    layerAnimation2Current.frame=CGRectMake(-screenwidth,0-crop,screenwidth,screenheight);
+    imageNext.frame = [self pageFrameWithXOffset:0 includeXShift:YES];
+    imageCurrent.frame = [self pageFrameWithXOffset:-stageWidth includeXShift:YES];
+    layerRotateNext.frame = [self pageFrameWithXOffset:0 includeXShift:NO];
+    layerRotateCurrent.frame = [self pageFrameWithXOffset:-stageWidth includeXShift:NO];
+    layerAnimation2Next.frame = [self pageFrameWithXOffset:0 includeXShift:NO];
+    layerAnimation2Current.frame = [self pageFrameWithXOffset:-stageWidth includeXShift:NO];
     
     if (textLayer) {
         [textLayer removeFromSuperlayer];
@@ -641,7 +781,7 @@ int bookedPage;
     
     //credits
     if(pageNum==57){
-        layerAnimation2Next.frame=CGRectMake(0,150,screenwidth,1664);
+        layerAnimation2Next.frame = [self pageFrameWithXOffset:0 designY:150 designHeight:1664 includeXShift:NO];
         //layerAnimation2Current.frame=CGRectMake(-screenwidth,0-crop,screenwidth,1664);
         [self performSelector:@selector(credits) withObject:nil];
     }
@@ -691,22 +831,22 @@ int bookedPage;
     pathFilename = [[NSBundle mainBundle] pathForResource:pageFilename ofType:@"png"];
     layerAnimation2Next.image = [UIImage imageWithContentsOfFile:pathFilename];
 	
-    imageNext.frame=CGRectMake(screenwidth+xshift,0-crop,screenwidth,screenheight);//+(crop*2));
-    imageCurrent.frame=CGRectMake(0+xshift,0-crop,screenwidth,screenheight);//+(crop*2));
-    layerRotateNext.frame=CGRectMake(screenwidth+xshift,0-crop,screenwidth,screenheight);
-    layerRotateCurrent.frame=CGRectMake(0,0-crop,screenwidth,screenheight);
-    layerAnimation2Next.frame=CGRectMake(screenwidth+xshift,0-crop,screenwidth,screenheight);
-    layerAnimation2Current.frame=CGRectMake(0,0-crop,screenwidth,screenheight);
+    imageNext.frame = [self pageFrameWithXOffset:stageWidth includeXShift:YES];
+    imageCurrent.frame = [self pageFrameWithXOffset:0 includeXShift:YES];
+    layerRotateNext.frame = [self pageFrameWithXOffset:stageWidth includeXShift:YES];
+    layerRotateCurrent.frame = [self pageFrameWithXOffset:0 includeXShift:NO];
+    layerAnimation2Next.frame = [self pageFrameWithXOffset:stageWidth includeXShift:YES];
+    layerAnimation2Current.frame = [self pageFrameWithXOffset:0 includeXShift:NO];
     
     pageturn=NO;
 	[self performSelector:@selector(turnComplete) withObject:nil afterDelay:0.6];
 	[UIView animateWithDuration:0.6 animations:^{
-    imageNext.frame=CGRectMake(0+xshift,0-crop,screenwidth,screenheight);
-    imageCurrent.frame=CGRectMake(0+xshift-screenwidth,0-crop,screenwidth,screenheight);
-    layerRotateNext.frame=CGRectMake(0,0-crop,screenwidth,screenheight);
-    layerRotateCurrent.frame=CGRectMake(-screenwidth,0-crop,screenwidth,screenheight);
-    layerAnimation2Next.frame=CGRectMake(0,0-crop,screenwidth,screenheight);
-    layerAnimation2Current.frame=CGRectMake(-screenwidth,0-crop,screenwidth,screenheight);
+    imageNext.frame = [self pageFrameWithXOffset:0 includeXShift:YES];
+    imageCurrent.frame = [self pageFrameWithXOffset:-stageWidth includeXShift:YES];
+    layerRotateNext.frame = [self pageFrameWithXOffset:0 includeXShift:NO];
+    layerRotateCurrent.frame = [self pageFrameWithXOffset:-stageWidth includeXShift:NO];
+    layerAnimation2Next.frame = [self pageFrameWithXOffset:0 includeXShift:NO];
+    layerAnimation2Current.frame = [self pageFrameWithXOffset:-stageWidth includeXShift:NO];
     }];
     
     textLayer.contents=nil; //clear out old text
@@ -725,7 +865,7 @@ int bookedPage;
     
     //credits
     if(pageNum==57){
-        layerAnimation2Next.frame=CGRectMake(0,100,screenwidth,1664);
+        layerAnimation2Next.frame = [self pageFrameWithXOffset:0 designY:100 designHeight:1664 includeXShift:NO];
         [self performSelector:@selector(credits) withObject:nil];
     }
     
@@ -772,26 +912,26 @@ int bookedPage;
     pathFilename = [[NSBundle mainBundle] pathForResource:pageFilename ofType:@"png"];//@"png"];
     layerAnimation2Next.image = [UIImage imageWithContentsOfFile:pathFilename];
     
-    imageNext.frame=CGRectMake(0+xshift,0-crop,screenwidth,screenheight);//+(crop*2));
-    imageCurrent.frame=CGRectMake(0+xshift-screenwidth,0-crop,screenwidth,screenheight);//+(crop*2));
-    layerRotateNext.frame=CGRectMake(0,0-crop,screenwidth,screenheight);
-    layerRotateCurrent.frame=CGRectMake(0-screenwidth,0-crop,screenwidth,screenheight);
-    layerAnimation2Next.frame=CGRectMake(0,0-crop,screenwidth,screenheight);
-    layerAnimation2Current.frame=CGRectMake(0-screenwidth,0-crop,screenwidth,screenheight);
+    imageNext.frame = [self pageFrameWithXOffset:0 includeXShift:YES];
+    imageCurrent.frame = [self pageFrameWithXOffset:-stageWidth includeXShift:YES];
+    layerRotateNext.frame = [self pageFrameWithXOffset:0 includeXShift:NO];
+    layerRotateCurrent.frame = [self pageFrameWithXOffset:-stageWidth includeXShift:NO];
+    layerAnimation2Next.frame = [self pageFrameWithXOffset:0 includeXShift:NO];
+    layerAnimation2Current.frame = [self pageFrameWithXOffset:-stageWidth includeXShift:NO];
 	
 	pageturn=NO;
 	[self performSelector:@selector(loadPage) withObject:nil afterDelay:0.6];
 	[self performSelector:@selector(turnComplete) withObject:nil afterDelay:0.6];
 	[UIView animateWithDuration:0.6 animations:^{
-    imageNext.frame=CGRectMake(screenwidth+xshift,0-crop,screenwidth,screenheight);
-    imageCurrent.frame=CGRectMake(0+xshift,0-crop,screenwidth,screenheight);
-    layerRotateNext.frame=CGRectMake(screenwidth,0-crop,screenwidth,screenheight);
-    layerRotateCurrent.frame=CGRectMake(0,0-crop,screenwidth,screenheight);
-    layerAnimation2Next.frame=CGRectMake(screenwidth,0-crop,screenwidth,screenheight);
+    imageNext.frame = [self pageFrameWithXOffset:stageWidth includeXShift:YES];
+    imageCurrent.frame = [self pageFrameWithXOffset:0 includeXShift:YES];
+    layerRotateNext.frame = [self pageFrameWithXOffset:stageWidth includeXShift:NO];
+    layerRotateCurrent.frame = [self pageFrameWithXOffset:0 includeXShift:NO];
+    layerAnimation2Next.frame = [self pageFrameWithXOffset:stageWidth includeXShift:NO];
     if(pageNum==56){
-        layerAnimation2Next.frame=CGRectMake(screenwidth,0-crop,screenwidth,1664);
+        layerAnimation2Next.frame = [self pageFrameWithXOffset:stageWidth designY:0 designHeight:1664 includeXShift:NO];
     }
-    layerAnimation2Current.frame=CGRectMake(0,0-crop,screenwidth,screenheight);
+    layerAnimation2Current.frame = [self pageFrameWithXOffset:0 includeXShift:NO];
     }];
     
     
@@ -845,22 +985,31 @@ int bookedPage;
     if (layoutWidth == cachedLayoutWidth && layoutHeight == cachedLayoutHeight && hasLaidOutPages) {
         return;
     }
-    cachedLayoutWidth = layoutWidth;
-    cachedLayoutHeight = layoutHeight;
-    [self configureScreenLayout];
-    [self instantTurn];
-    hasLaidOutPages = YES;
+    @autoreleasepool {
+        cachedLayoutWidth = layoutWidth;
+        cachedLayoutHeight = layoutHeight;
+        [self configureScreenLayout];
+        [self instantTurn];
+        hasLaidOutPages = YES;
 
-    if (!hasStartedAudio) {
-        hasStartedAudio = YES;
-        [self startPageAudio];
+        if (!hasStartedAudio) {
+            hasStartedAudio = YES;
+            [self startPageAudio];
+        }
     }
 }
 
 
 - (void)didReceiveMemoryWarning {
-	// Releases the view if it doesn't have a superview.
     [super didReceiveMemoryWarning];
+    if (pageturn) {
+        return;
+    }
+    layerRotateCurrent.image = nil;
+    layerRotateNext.image = nil;
+    layerAnimation2Current.image = nil;
+    layerAnimation2Next.image = nil;
+    imageLayer4.image = nil;
 }
 
 - (void) touchesBegan:(NSSet *)touches withEvent:(UIEvent *)event
